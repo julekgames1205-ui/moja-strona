@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalendarz Adwentowy</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #b30000, #006400);
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    header { padding: 20px; }
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 15px;
+      max-width: 900px;
+      margin: 0 auto 40px;
+      padding: 20px;
+    }
+    .day {
+      background: rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 30px 0;
+      font-size: 22px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .day.locked {
+      background: rgba(0,0,0,0.4);
+      cursor: not-allowed;
+    }
+    .day.opened { background: rgba(255,255,255,0.45); }
+    .day:hover:not(.locked) { transform: scale(1.05); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: #fff;
+      color: #333;
+      padding: 25px;
+      border-radius: 12px;
+      max-width: 420px;
+      width: 90%;
+    }
+    .modal-content img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin: 15px 0;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🎄 Kalendarz Adwentowy 🎄</h1>
+  <p>Każdy dzień odkrywa nową niespodziankę</p>
+  <button onclick="toggleMusic()">🎶 Muzyka</button>
+</header>
+
+<audio id="music" loop>
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<main class="calendar" id="calendar"></main>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2 id="modal-title"></h2>
+    <img id="modal-img" />
+    <p id="modal-text"></p>
+    <button onclick="closeModal()">Zamknij</button>
+  </div>
+</div>
+
+<script>
+const today = new Date().getDate();
+
+// 📝 TUTAJ WPISZ WŁASNE TREŚCI
+const days = [
+  { text: "Zapalcie razem świeczkę i powiedzcie, za co dziś jesteście wdzięczni 🕯️", img: "https://media.giphy.com/media/3ohs4BSacFKI7A717y/giphy.gif" },
+  { text: "Zróbcie sobie dziś rodzinny wieczór z herbatą ☕", img: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" },
+  { text: "Każdy niech powie jedną miłą rzecz o drugiej osobie ❤️", img: "https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif" },
+  { text: "Upieczcie lub zaplanujcie pieczenie świątecznych ciasteczek 🍪", img: "https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif" },
+  { text: "Oglądnijcie razem świąteczny film 🎬", img: "https://media.giphy.com/media/3oriO0OEd9QIDdllqo/giphy.gif" },
+  { text: "Zróbcie mały spacer i porozmawiajcie bez telefonów 🚶‍♂️", img: "https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif" },
+  { text: "Przygotujcie razem kolację 🍽️", img: "https://media.giphy.com/media/l0MYC0LajbaPoEADu/giphy.gif" },
+  { text: "Włączcie kolędy i pośpiewajcie 🎶", img: "https://media.giphy.com/media/l0MYEw3R6JvDspW1y/giphy.gif" },
+  { text: "Zróbcie świąteczną dekorację DIY 🎄", img: "https://media.giphy.com/media/26xBP0zU9sE4z0QvK/giphy.gif" },
+  { text: "Wieczór planszówek lub kart 🎲", img: "https://media.giphy.com/media/26BRQTezZrKak4BeE/giphy.gif" },
+  { text: "Każdy niech napisze jedno życzenie świąteczne ✍️", img: "https://media.giphy.com/media/l0MYOUI5XfRkQyLk4/giphy.gif" },
+  { text: "Zróbcie coś miłego dla sąsiada lub bliskiego 🤍", img: "https://media.giphy.com/media/3ohs4BSacFKI7A717y/giphy.gif" },
+  { text: "Wieczór bez ekranów – tylko rozmowa 🕯️", img: "https://media.giphy.com/media/3o7aD2saalBwwftBIY/giphy.gif" },
+  { text: "Wspólne wspomnienia – opowiedzcie historię z dzieciństwa 📖", img: "https://media.giphy.com/media/l0MYN0G4Q0kJgPz3y/giphy.gif" },
+  { text: "Zróbcie listę rzeczy, za które jesteście wdzięczni 🙏", img: "https://media.giphy.com/media/3oriO6qJiXajN0TyDu/giphy.gif" },
+  { text: "Ciepły koc, herbata i odpoczynek 🧣", img: "https://media.giphy.com/media/l0MYKDrJ6SXn6zjOE/giphy.gif" },
+  { text: "Udekorujcie razem dom lub choinkę 🎄", img: "https://media.giphy.com/media/3o6ZsYyN0K0gq8rGk0/giphy.gif" },
+  { text: "Napiszcie kartkę świąteczną ✉️", img: "https://media.giphy.com/media/l0MYGvG2cB9k8e9iM/giphy.gif" },
+  { text: "Wieczór świątecznych zdjęć 📸", img: "https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif" },
+  { text: "Wspólna modlitwa lub chwila ciszy 🌟", img: "https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif" },
+  { text: "Przygotujcie potrawę wigilijną 🥟", img: "https://media.giphy.com/media/3oriO6qJiXajN0TyDu/giphy.gif" },
+  { text: "Podzielcie się tym, co w sobie najbardziej cenicie ❤️", img: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" },
+  { text: "Wieczór kolęd przy świecach 🕯️", img: "https://media.giphy.com/media/3ohs4BSacFKI7A717y/giphy.gif" },
+  { text: "Wesołych Świąt! Spędźcie ten dzień razem 🎁🎄", img: "https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif" }
+];
+
+const calendar = document.getElementById("calendar");
+
+days.forEach((day, i) => {
+  const d = document.createElement("div");
+  d.className = "day";
+  d.textContent = i + 1;
+
+  if (i + 1 > today) d.classList.add("locked");
+
+  d.onclick = () => {
+    if (d.classList.contains("locked")) return;
+    d.classList.add("opened");
+    document.getElementById("modal-title").innerText = `Dzień ${i + 1}`;
+    document.getElementById("modal-text").innerText = day.text;
+    document.getElementById("modal-img").src = day.img;
+    document.getElementById("modal").style.display = "flex";
+  };
+
+  calendar.appendChild(d);
+});
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+function toggleMusic() {
+  const m = document.getElementById("music");
+  m.paused ? m.play() : m.pause();
+}
+</script>
+</body>
+</html>
